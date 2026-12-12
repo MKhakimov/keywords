@@ -95,7 +95,7 @@ LLM плохо строит корректные сетки. Импорт зан
           "explanation": "<пояснение>", "answer": "<ответ фразой>"
         },
         "illustration": {
-          "src": "/illustrations/placeholder.png", "alt": "", "prompt": "<описание желаемой иллюстрации>",
+          "src": "/illustrations/placeholder.webp", "alt": "", "prompt": "<описание желаемой иллюстрации>",
           "placeholder": true
         },
         "grid": {

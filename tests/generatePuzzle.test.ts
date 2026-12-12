@@ -22,7 +22,7 @@ const request = (seed: number, difficulty: Difficulty, answer: string): PuzzleRe
   seed,
   createdAt: '2026-11-22T00:00:00.000Z',
   editorial: { rubric: 'Лучше не скажешь!', heading: 'Заголовок', riddle: 'Загадка', explanation: 'Пояснение', answer },
-  illustration: { src: '/illustrations/placeholder.png', alt: '', prompt: '', placeholder: true },
+  illustration: { src: '/illustrations/placeholder.webp', alt: '', prompt: '', placeholder: true },
 });
 
 const options = { dictionary, alphabet: RU_ALPHABET };

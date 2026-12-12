@@ -20,7 +20,7 @@ export interface PuzzleFormValues {
 
 export const GRID_LIMITS = { minWidth: 12, maxWidth: 24, minHeight: 12, maxHeight: 26 } as const;
 
-export const PLACEHOLDER_ILLUSTRATION = `${import.meta.env.BASE_URL}illustrations/placeholder.png`;
+export const PLACEHOLDER_ILLUSTRATION = `${import.meta.env.BASE_URL}illustrations/placeholder.webp`;
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000);

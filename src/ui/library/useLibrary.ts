@@ -6,12 +6,16 @@ import { createExport, exportFileName, serializeExport } from '../../storage/exc
 import type { ImportReport } from '../../storage/importPuzzles.ts';
 import { importFiles as importSources } from '../../storage/importPuzzles.ts';
 import { PuzzleRepository } from '../../storage/puzzleRepository.ts';
+import { seedIfEmpty } from '../../storage/seedSamples.ts';
 import type { SavedPuzzle, SavedPuzzleSummary } from '../../storage/types.ts';
 import { downloadText } from './download.ts';
+import { SAMPLE_SOURCES } from './sampleSources.ts';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export function useLibrary() {
+type Validate = (puzzle: Puzzle) => Promise<ValidationReport>;
+
+export function useLibrary(validate: Validate) {
   const repository = useMemo(() => new PuzzleRepository(), []);
   const [items, setItems] = useState<SavedPuzzleSummary[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -32,8 +36,23 @@ export function useLibrary() {
 
   useEffect(() => {
     let cancelled = false;
-    repository
-      .list()
+    const seed = async () => {
+      try {
+        const report = await seedIfEmpty(SAMPLE_SOURCES, {
+          alphabetId: RU_ALPHABET.id,
+          validate,
+          store: (item) => repository.importItem(item),
+          isEmpty: async () => (await repository.list()).length === 0,
+        });
+        if (!cancelled && report && report.rejected.length > 0) {
+          setError(`Не все примеры загрузились: ${report.rejected.map((r) => `${r.label} — ${r.reason}`).join('; ')}`);
+        }
+      } catch (e) {
+        if (!cancelled) setError(`Не удалось загрузить примеры: ${message(e)}`);
+      }
+    };
+    seed()
+      .then(() => repository.list())
       .then((list) => {
         if (!cancelled) setItems(list);
       })
@@ -46,7 +65,7 @@ export function useLibrary() {
     return () => {
       cancelled = true;
     };
-  }, [repository]);
+  }, [repository, validate]);
 
   const save = useCallback(
     async (puzzle: Puzzle): Promise<SavedPuzzle | null> => {
@@ -117,7 +136,7 @@ export function useLibrary() {
   );
 
   const importFiles = useCallback(
-    async (files: readonly File[], validate: (puzzle: Puzzle) => Promise<ValidationReport>): Promise<ImportReport | null> => {
+    async (files: readonly File[]): Promise<ImportReport | null> => {
       try {
         return await importSources(
           files.map((file) => ({ name: file.name, read: () => file.text() })),
@@ -130,7 +149,7 @@ export function useLibrary() {
         await refresh();
       }
     },
-    [repository, refresh],
+    [repository, refresh, validate],
   );
 
   return { items, loaded, error, refresh, save, saveProgress, load, remove, exportPuzzles, importFiles };

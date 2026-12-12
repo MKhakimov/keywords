@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { RU_ALPHABET } from '../src/core/alphabet.ts';
 import { dictionaryFromFile } from '../src/core/dictionary/loader.ts';
@@ -193,16 +193,41 @@ const SAMPLES: readonly Sample[] = [
 ];
 
 const ROOT = resolve(import.meta.dirname, '..');
-const OUT = resolve(ROOT, 'samples');
-const ILLUSTRATIONS = resolve(ROOT, 'public/illustrations');
+const OUT = resolve(ROOT, 'samples/dev');
+const DEMO_OUT = resolve(ROOT, 'samples/demo');
+const DEMO_NUMBERS: readonly number[] = [7, 8, 19, 20, 23];
+const PUBLIC_ILLUSTRATIONS = resolve(ROOT, 'public/illustrations');
+const ILLUSTRATION_DIRS = [PUBLIC_ILLUSTRATIONS, resolve(OUT, 'illustrations')];
+
+const numberOf = (name: string) => /^(\d{2})-/u.exec(name.normalize('NFC'))?.[1];
 
 async function illustrationFiles(): Promise<Map<number, string>> {
   const files = new Map<number, string>();
-  for (const name of await readdir(ILLUSTRATIONS)) {
-    const match = /^(\d{2})-.+\.(jpe?g|png|webp)$/iu.exec(name.normalize('NFC'));
-    if (match) files.set(Number(match[1]), match[0]);
+  for (const dir of ILLUSTRATION_DIRS) {
+    for (const name of await readdir(dir)) {
+      const match = /^(\d{2})-.+\.(jpe?g|png|webp)$/iu.exec(name.normalize('NFC'));
+      if (match) files.set(Number(match[1]), match[0]);
+    }
   }
   return files;
+}
+
+async function copyDemoSet(): Promise<void> {
+  await mkdir(DEMO_OUT, { recursive: true });
+  for (const name of await readdir(DEMO_OUT)) {
+    if (name.endsWith('.json')) await rm(resolve(DEMO_OUT, name));
+  }
+  const files = (await readdir(OUT)).filter((name) => name.endsWith('.json'));
+  const publicImages = new Set((await readdir(PUBLIC_ILLUSTRATIONS)).map((name) => numberOf(name)));
+  for (const number of DEMO_NUMBERS) {
+    if (!publicImages.has(String(number).padStart(2, '0'))) {
+      throw new Error(`Картинка демо-сэмпла ${number} должна лежать в public/illustrations, иначе её не будет в сборке`);
+    }
+    const name = files.find((file) => Number(numberOf(file)) === number);
+    if (!name) throw new Error(`Демо-сэмпл ${number} не найден в samples/dev`);
+    await copyFile(resolve(OUT, name), resolve(DEMO_OUT, name));
+  }
+  console.log(`Демо-набор: ${DEMO_NUMBERS.join(', ')} → samples/demo`);
 }
 
 async function main(): Promise<void> {
@@ -243,7 +268,7 @@ async function main(): Promise<void> {
               placeholder: false,
             }
           : {
-              src: '/illustrations/placeholder.png',
+              src: '/illustrations/placeholder.webp',
               alt: 'Иллюстрация-заглушка: двое беседуют в комнате',
               prompt: '',
               placeholder: true,
@@ -281,14 +306,16 @@ async function main(): Promise<void> {
     await writeFile(resolve(OUT, fileName), text);
     const p = result.puzzle;
     console.log(
-      `${number} ${sample.difficulty.padEnd(6)} ${p.answerParts.map((a) => a.text).join(' ').padEnd(12)} слов ${p.words.length}, подсказок ${p.givens.length}, картинка ${p.illustration.src} → samples/${fileName}`,
+      `${number} ${sample.difficulty.padEnd(6)} ${p.answerParts.map((a) => a.text).join(' ').padEnd(12)} слов ${p.words.length}, подсказок ${p.givens.length}, картинка ${p.illustration.src} → samples/dev/${fileName}`,
     );
   }
 
   if (failures > 0) {
     console.error(`Не удалось: ${failures}`);
     process.exitCode = 1;
+    return;
   }
+  await copyDemoSet();
 }
 
 await main();

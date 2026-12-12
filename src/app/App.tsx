@@ -54,7 +54,7 @@ export function App() {
   const [formValues, setFormValues] = useState<PuzzleFormValues>(defaultFormValues);
   const [current, setCurrent] = useState<CurrentPuzzle | null>(null);
   const { state, generate, validate } = usePuzzleGenerator();
-  const library = useLibrary();
+  const library = useLibrary(validate);
   const view = useMemo(() => (current ? toPlayView(current.puzzle) : null), [current]);
   const currentId = current?.puzzle.meta.id ?? null;
   const neighbors = useMemo(
@@ -147,7 +147,7 @@ export function App() {
             onDelete={handleDelete}
             onCreate={() => setTab('create')}
             onExport={(id) => void library.exportPuzzles(id)}
-            onImport={(files) => library.importFiles(files, validate)}
+            onImport={(files) => library.importFiles(files)}
           />
         )}
         {tab === 'play' && current && view && (
