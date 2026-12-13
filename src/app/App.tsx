@@ -18,6 +18,7 @@ import { PlayPanel } from '../ui/play/PlayPanel.tsx';
 import { KeyStrip } from '../ui/puzzle/KeyStrip.tsx';
 import { PuzzleGrid } from '../ui/puzzle/PuzzleGrid.tsx';
 import { PuzzlePage } from '../ui/puzzle/PuzzlePage.tsx';
+import { SiteFooter } from '../ui/shared/SiteFooter.tsx';
 import styles from './App.module.scss';
 
 type Tab = 'create' | 'library' | 'play' | 'editor';
@@ -177,6 +178,8 @@ export function App() {
           />
         )}
       </main>
+
+      <SiteFooter />
 
       {current && (
         <div className={styles.printOnly} aria-hidden="true">
